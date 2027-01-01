@@ -36,7 +36,8 @@ jobs:
             ZIP_FILE=$(find . -maxdepth 2 -iname "*.zip" | head -n 1)
             if [ -n "$ZIP_FILE" ]; then
               echo "Zip bulundu, cikartiliyor: $ZIP_FILE"
-              unzip -qo "$ZIP_FILE" -d _extracted
+              mkdir -p _extracted
+              (cd _extracted && cmake -E tar xf "../${ZIP_FILE#./}")
               FOUND=$(find _extracted -maxdepth 4 -name "CMakeLists.txt" -not -path "*/ThirdParty/*" | head -n 1)
             fi
           fi
