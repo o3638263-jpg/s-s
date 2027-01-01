@@ -10,11 +10,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure & Build VST3 Only
+      - name: Unzip & Build VST3 Only
         shell: pwsh
         run: |
+          Get-ChildItem -Recurse -Filter "*.zip" | ForEach-Object {
+            Expand-Archive -Path $_.FullName -DestinationPath "unzipped" -Force
+          }
           $cmakeFile = Get-ChildItem -Recurse -Filter "CMakeLists.txt" | Select-Object -First 1
-          if (-not $cmakeFile) { throw "CMakeLists.txt bulunamadi! Dosyalari depoya yuklediginden emin ol." }
+          if (-not $cmakeFile) {
+            Write-Host "Depodaki dosyalar:"
+            Get-ChildItem -Recurse | Select-Object -ExpandProperty FullName
+            throw "CMakeLists.txt bulunamadi! RideAndClean_VST3_Final.zip dosyasini depoya yukle."
+          }
           $srcDir = $cmakeFile.Directory.FullName
           (Get-Content $cmakeFile.FullName) -replace 'COPY_PLUGIN_AFTER_BUILD TRUE', 'COPY_PLUGIN_AFTER_BUILD FALSE' | Set-Content $cmakeFile.FullName
           cmake -S "$srcDir" -B build -DCMAKE_BUILD_TYPE=Release
