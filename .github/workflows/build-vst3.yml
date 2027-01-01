@@ -27,22 +27,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Locate CMakeLists.txt
+      - name: Locate or extract CMakeLists.txt
         id: find-src
         shell: bash
         run: |
-          if [ -f "CMakeLists.txt" ]; then
-            echo "dir=." >> "$GITHUB_OUTPUT"
-          elif [ -f "ICEFORM/CMakeLists.txt" ]; then
-            echo "dir=ICEFORM" >> "$GITHUB_OUTPUT"
-          else
-            FOUND=$(find . -maxdepth 3 -name "CMakeLists.txt" -not -path "*/ThirdParty/*" | head -n 1)
-            if [ -z "$FOUND" ]; then
-              echo "CMakeLists.txt bulunamadi!" >&2
-              exit 1
+          FOUND=$(find . -maxdepth 4 -name "CMakeLists.txt" -not -path "*/ThirdParty/*" | head -n 1)
+          if [ -z "$FOUND" ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -iname "*.zip" | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Zip bulundu, cikartiliyor: $ZIP_FILE"
+              unzip -qo "$ZIP_FILE" -d _extracted
+              FOUND=$(find _extracted -maxdepth 4 -name "CMakeLists.txt" -not -path "*/ThirdParty/*" | head -n 1)
             fi
-            echo "dir=$(dirname "$FOUND")" >> "$GITHUB_OUTPUT"
           fi
+          if [ -z "$FOUND" ]; then
+            echo "CMakeLists.txt bulunamadi! Repodaki dosyalar:" >&2
+            ls -la >&2
+            exit 1
+          fi
+          echo "Bulunan kaynak klasor: $(dirname "$FOUND")"
+          echo "dir=$(dirname "$FOUND")" >> "$GITHUB_OUTPUT"
 
       - name: Configure CMake
         run: >
