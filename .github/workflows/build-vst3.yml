@@ -1,34 +1,46 @@
-name: Build VST3
+name: Build ICEFORM VST3
 
 on:
   push:
+    branches: [ main, master ]
+  pull_request:
   workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: windows-latest
+  build-vst3:
+    name: Build VST3 (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            generator: "Visual Studio 17 2022"
+            extra_args: "-A x64"
+          - name: macOS
+            os: macos-latest
+            generator: "Xcode"
+            extra_args: ""
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Unzip & Build VST3 Only
-        shell: pwsh
-        run: |
-          Get-ChildItem -Recurse -Filter "*.zip" | ForEach-Object {
-            Expand-Archive -Path $_.FullName -DestinationPath "unzipped" -Force
-          }
-          $cmakeFile = Get-ChildItem -Recurse -Filter "CMakeLists.txt" | Select-Object -First 1
-          if (-not $cmakeFile) {
-            Write-Host "Depodaki dosyalar:"
-            Get-ChildItem -Recurse | Select-Object -ExpandProperty FullName
-            throw "CMakeLists.txt bulunamadi! RideAndClean_VST3_Final.zip dosyasini depoya yukle."
-          }
-          $srcDir = $cmakeFile.Directory.FullName
-          (Get-Content $cmakeFile.FullName) -replace 'COPY_PLUGIN_AFTER_BUILD TRUE', 'COPY_PLUGIN_AFTER_BUILD FALSE' | Set-Content $cmakeFile.FullName
-          cmake -S "$srcDir" -B build -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --config Release --target RideAndClean_VST3
+      - name: Configure CMake
+        run: >
+          cmake -B build
+          -G "${{ matrix.generator }}"
+          ${{ matrix.extra_args }}
+          -DCMAKE_BUILD_TYPE=Release
+          -DICEFORM_COPY_PLUGIN=OFF
 
-      - name: Upload VST3
+      - name: Build VST3 only
+        run: cmake --build build --config Release --target ICEFORM_VST3 --parallel
+
+      - name: Upload VST3 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RideAndClean-VST3
-          path: build/RideAndClean_artefacts/Release/VST3/**
+          name: ICEFORM-VST3-${{ matrix.name }}
+          path: build/ICEFORM_artefacts/Release/VST3/ICEFORM.vst3
+          if-no-files-found: error
