@@ -1,4 +1,4 @@
-name: Build ICEFORM VST3
+name: Build ICEFORM VST3 (Windows)
 
 on:
   push:
@@ -8,20 +8,8 @@ on:
 
 jobs:
   build-vst3:
-    name: Build VST3 (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Windows
-            os: windows-latest
-            generator: "Visual Studio 17 2022"
-            extra_args: "-A x64"
-          - name: macOS
-            os: macos-latest
-            generator: "Xcode"
-            extra_args: ""
+    name: Build Windows VST3
+    runs-on: windows-latest
 
     steps:
       - name: Checkout repository
@@ -52,9 +40,7 @@ jobs:
       - name: Configure CMake
         run: >
           cmake -S "${{ steps.find-src.outputs.dir }}" -B build
-          -G "${{ matrix.generator }}"
-          ${{ matrix.extra_args }}
-          -DCMAKE_BUILD_TYPE=Release
+          -A x64
           -DICEFORM_COPY_PLUGIN=OFF
 
       - name: Build VST3 only
@@ -63,6 +49,6 @@ jobs:
       - name: Upload VST3 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ICEFORM-VST3-${{ matrix.name }}
+          name: ICEFORM-VST3-Windows
           path: build/ICEFORM_artefacts/Release/VST3/ICEFORM.vst3
           if-no-files-found: error
