@@ -1,28 +1,23 @@
-name: Build VST3 Only
+name: Build VST3
 
 on:
   push:
   workflow_dispatch:
 
 jobs:
-  build-vst3:
-    strategy:
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-
+  build:
+    runs-on: windows-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Configure CMake
+      - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: Build VST3
+      - name: Build VST3 Only
         run: cmake --build build --config Release --target RideAndClean_VST3
 
       - name: Upload VST3
         uses: actions/upload-artifact@v4
         with:
-          name: RideAndClean-VST3-${{ matrix.os }}
+          name: RideAndClean-VST3
           path: build/RideAndClean_artefacts/Release/VST3/**
