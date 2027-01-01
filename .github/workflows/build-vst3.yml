@@ -10,11 +10,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
-
-      - name: Build VST3 Only
-        run: cmake --build build --config Release --target RideAndClean_VST3
+      - name: Configure & Build VST3 Only
+        shell: pwsh
+        run: |
+          $cmakeFile = Get-ChildItem -Recurse -Filter "CMakeLists.txt" | Select-Object -First 1
+          if (-not $cmakeFile) { throw "CMakeLists.txt bulunamadi! Dosyalari depoya yuklediginden emin ol." }
+          $srcDir = $cmakeFile.Directory.FullName
+          (Get-Content $cmakeFile.FullName) -replace 'COPY_PLUGIN_AFTER_BUILD TRUE', 'COPY_PLUGIN_AFTER_BUILD FALSE' | Set-Content $cmakeFile.FullName
+          cmake -S "$srcDir" -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --target RideAndClean_VST3
 
       - name: Upload VST3
         uses: actions/upload-artifact@v4
