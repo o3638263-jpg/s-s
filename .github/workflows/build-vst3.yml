@@ -27,9 +27,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Locate CMakeLists.txt
+        id: find-src
+        shell: bash
+        run: |
+          if [ -f "CMakeLists.txt" ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          elif [ -f "ICEFORM/CMakeLists.txt" ]; then
+            echo "dir=ICEFORM" >> "$GITHUB_OUTPUT"
+          else
+            FOUND=$(find . -maxdepth 3 -name "CMakeLists.txt" -not -path "*/ThirdParty/*" | head -n 1)
+            if [ -z "$FOUND" ]; then
+              echo "CMakeLists.txt bulunamadi!" >&2
+              exit 1
+            fi
+            echo "dir=$(dirname "$FOUND")" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Configure CMake
         run: >
-          cmake -B build
+          cmake -S "${{ steps.find-src.outputs.dir }}" -B build
           -G "${{ matrix.generator }}"
           ${{ matrix.extra_args }}
           -DCMAKE_BUILD_TYPE=Release
